@@ -1,11 +1,6 @@
-
 import streamlit as st
-
-
-def main():
-
-    st.title("Chocolate Dashboard")
-
+from controller.controller import DashboardController
 
 if __name__ == "__main__":
-    main()
+    controller = DashboardController()
+    controller.run()
