@@ -6,6 +6,7 @@ from view.show_data import (
     show_dashboard,
     show_top_percentage,
     show_descriptors,
+    show_superior,
 )
 from service.calculate_data import DataCalculator
 import streamlit as st
@@ -60,3 +61,13 @@ class DashboardController:
         descriptors = calculator.get_descriptors()
         print("descriptors", descriptors, type(descriptors))
         show_descriptors(dashboard["descriptors_placeholder"], descriptors)
+
+        # Superior
+        print("filtered_df", calculator.filtered_df["Product"].nunique())
+        if calculator.filtered_df["Product"].nunique() < 3:
+            superior_result = (
+                "Cannot generate result: Fewer than 3 products remain after filtering"
+            )
+        else:
+            superior_result = calculator.superior_calculation()
+        show_superior(dashboard["superior_placeholder"], superior_result)

@@ -56,7 +56,7 @@ def show_dashboard():
     with col4:
         with st.container(border=True, height=400):
             st.subheader("Superior?")
-            superior_placeholder = st.empty()
+            superior_placeholder = st.container()
 
     return {
         "mean_score_type": mean_score_type,
@@ -82,3 +82,16 @@ def show_descriptors(placeholder, descriptors):
     for product, values in descriptors.items():
         placeholder.write(f"**{product}**")
         placeholder.dataframe(values.to_frame().T, hide_index=True)
+
+
+def show_superior(placeholder, superior_result):
+    print(superior_result)
+    if isinstance(superior_result, str):
+        placeholder.warning(superior_result)
+    else:
+        placeholder.write(
+            f"**{superior_result['max_products']} is {superior_result['superior']} Product**"
+        )
+        for i, row in superior_result["results"].iterrows():
+            p_value = row["P-value"]
+            placeholder.badge(f"{row['Comparison']}: P-value = {p_value:.3g}")

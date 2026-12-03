@@ -1,3 +1,8 @@
+import pandas as pd
+from scipy import stats
+from itertools import product, combinations
+
+
 class DataCalculator:
     def __init__(self, df, filter_product):
         self.selected_products = filter_product[0]
@@ -56,3 +61,47 @@ class DataCalculator:
             )
         print("descriptors", descriptors)
         return descriptors
+
+    def superior_calculation(self):
+        results = []
+        alpha = 0.05
+
+        # find highest mean score product
+        mean_scores = self.filtered_df.groupby("Product")["Overall_Liking"].mean()
+        max_products = mean_scores[mean_scores == mean_scores.max()].index.tolist()
+        other_products = mean_scores.index.difference(max_products).tolist()
+
+        # prepare data for paired t-tests
+        comparisons = list(product(max_products, other_products))
+        customer_ratings = self.filtered_df.pivot_table(
+            index="Respondent_ID", columns="Product", values="Overall_Liking"
+        )
+
+        # paired t-tests
+        for product1, product2 in comparisons:
+
+            paired = customer_ratings[[product1, product2]].dropna()
+
+            result = stats.ttest_rel(
+                paired[product1], paired[product2], alternative="greater"
+            )
+            results.append(
+                {
+                    "Comparison": f"{product1} vs {product2}",
+                    "Mean Difference": (paired[product1] - paired[product2]).mean(),
+                    "T-statistic": result.statistic,
+                    "P-value": result.pvalue,
+                    "N": len(paired),
+                }
+            )
+        results_df = pd.DataFrame(results).reindex(
+            columns=["Comparison", "Mean Difference", "T-statistic", "P-value", "N"]
+        )
+        superior_result = (
+            "Superior" if (results_df["P-value"] < alpha).all() else "Not Superior"
+        )
+        return {
+            "results": pd.DataFrame(results),
+            "max_products": max_products[0],
+            "superior": superior_result,
+        }
