@@ -66,6 +66,7 @@ def show_dashboard():
         "superior_placeholder": superior_placeholder,
     }
 
+
 def show_top_percentage(placeholder, top_per):
     for product, values in top_per.items():
         placeholder.write(f"**{product}**")

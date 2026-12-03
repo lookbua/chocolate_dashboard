@@ -16,18 +16,29 @@ class DataCalculator:
         mean_value = self.filtered_df[column_name].mean()
 
         return f"{mean_value:.2f}"
-    
+
     def top_percentage(self):
         result = {}
         for i in self.selected_products:
             product_df = self.filtered_df[self.filtered_df["Product"] == i]
-            print("product_df", len(product_df),product_df['Overall_Liking'].between(7, 9).sum(),product_df['Purchase_Intent'].between(4, 5).sum())
+            print(
+                "product_df",
+                len(product_df),
+                product_df["Overall_Liking"].between(7, 9).sum(),
+                product_df["Purchase_Intent"].between(4, 5).sum(),
+            )
             total = len(product_df)
             result[i] = {
-                'Overall_Liking': f"{product_df['Overall_Liking'].between(7, 9).sum() / total:.2%}" if total else "0.00%",
-                'Purchase_Intent': f"{product_df['Purchase_Intent'].between(4, 5).sum() / total:.2%}" if total else "0.00%"
-            }       
+                "Overall_Liking": (
+                    f"{product_df['Overall_Liking'].between(7, 9).sum() / total:.2%}"
+                    if total
+                    else "0.00%"
+                ),
+                "Purchase_Intent": (
+                    f"{product_df['Purchase_Intent'].between(4, 5).sum() / total:.2%}"
+                    if total
+                    else "0.00%"
+                ),
+            }
             print(result)
         return result
-        
-      
