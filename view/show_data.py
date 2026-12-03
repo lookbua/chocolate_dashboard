@@ -34,7 +34,7 @@ def show_dashboard():
 
     with col1:
         with st.container(border=True, height=400):
-            st.text("Mean scores")
+            st.subheader("Mean scores")
             mean_score_type = st.selectbox(
                 "Select Mean Score Type",
                 ["Overall Liking Score", "Purchase Intent Score"],
@@ -43,19 +43,19 @@ def show_dashboard():
 
     with col2:
         with st.container(border=True, height=400):
-            st.text("Top box %")
-            top_box_placeholder = st.empty()
+            st.subheader("Top box %")
+            top_box_placeholder = st.container()
 
     col3, col4 = st.columns(2)
 
     with col3:
         with st.container(border=True, height=400):
-            st.text("Descriptors")
+            st.subheader("Descriptors")
             descriptors_placeholder = st.empty()
 
     with col4:
         with st.container(border=True, height=400):
-            st.text("Superior?")
+            st.subheader("Superior?")
             superior_placeholder = st.empty()
 
     return {
@@ -65,3 +65,13 @@ def show_dashboard():
         "descriptors_placeholder": descriptors_placeholder,
         "superior_placeholder": superior_placeholder,
     }
+
+def show_top_percentage(placeholder, top_per):
+    for product, values in top_per.items():
+        placeholder.write(f"**{product}**")
+
+        col1, col2 = placeholder.columns(2)
+
+        col1.write(f"Overall Liking: {values['Overall_Liking']}")
+        col2.write(f"Purchase Intent: {values['Purchase_Intent']}")
+        placeholder.divider()

@@ -1,7 +1,7 @@
 from model.get_data import GetData
 
 # from service.dashboard_service import DashboardService
-from view.show_data import show_filter, show_dashboard
+from view.show_data import show_filter, show_dashboard, show_top_percentage
 from service.calculate_data import DataCalculator
 import streamlit as st
 
@@ -45,3 +45,11 @@ class DashboardController:
         # Mean Score
         mean_score = calculator.mean_score(mean_score_type=dashboard["mean_score_type"])
         dashboard["mean_placeholder"].metric("Mean Value", mean_score)
+        
+        #Top %
+        top_per = calculator.top_percentage()
+        print("top_per", top_per, type(top_per))
+        show_top_percentage(
+            dashboard["top_box_placeholder"],
+            top_per
+        )
