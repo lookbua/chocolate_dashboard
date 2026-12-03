@@ -1,7 +1,12 @@
 from model.get_data import GetData
 
 # from service.dashboard_service import DashboardService
-from view.show_data import show_filter, show_dashboard, show_top_percentage
+from view.show_data import (
+    show_filter,
+    show_dashboard,
+    show_top_percentage,
+    show_descriptors,
+)
 from service.calculate_data import DataCalculator
 import streamlit as st
 
@@ -50,3 +55,8 @@ class DashboardController:
         top_per = calculator.top_percentage()
         print("top_per", top_per, type(top_per))
         show_top_percentage(dashboard["top_box_placeholder"], top_per)
+
+        # Descriptors
+        descriptors = calculator.get_descriptors()
+        print("descriptors", descriptors, type(descriptors))
+        show_descriptors(dashboard["descriptors_placeholder"], descriptors)

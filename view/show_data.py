@@ -51,7 +51,7 @@ def show_dashboard():
     with col3:
         with st.container(border=True, height=400):
             st.subheader("Descriptors")
-            descriptors_placeholder = st.empty()
+            descriptors_placeholder = st.container()
 
     with col4:
         with st.container(border=True, height=400):
@@ -76,3 +76,9 @@ def show_top_percentage(placeholder, top_per):
         col1.write(f"Overall Liking: {values['Overall_Liking']}")
         col2.write(f"Purchase Intent: {values['Purchase_Intent']}")
         placeholder.divider()
+
+
+def show_descriptors(placeholder, descriptors):
+    for product, values in descriptors.items():
+        placeholder.write(f"**{product}**")
+        placeholder.dataframe(values.to_frame().T, hide_index=True)

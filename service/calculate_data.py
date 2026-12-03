@@ -19,8 +19,8 @@ class DataCalculator:
 
     def top_percentage(self):
         result = {}
-        for i in self.selected_products:
-            product_df = self.filtered_df[self.filtered_df["Product"] == i]
+        for product in self.selected_products:
+            product_df = self.filtered_df[self.filtered_df["Product"] == product]
             print(
                 "product_df",
                 len(product_df),
@@ -28,7 +28,7 @@ class DataCalculator:
                 product_df["Purchase_Intent"].between(4, 5).sum(),
             )
             total = len(product_df)
-            result[i] = {
+            result[product] = {
                 "Overall_Liking": (
                     f"{product_df['Overall_Liking'].between(7, 9).sum() / total:.2%}"
                     if total
@@ -42,3 +42,17 @@ class DataCalculator:
             }
             print(result)
         return result
+
+    def get_descriptors(self):
+        descriptors = {}
+        descriptors_columns = self.filtered_df.columns[4:].tolist()
+        for product in self.selected_products:
+            product_df = self.filtered_df[self.filtered_df["Product"] == product]
+            total = len(product_df)
+            descriptors[product] = (
+                (product_df.iloc[:, 4:].sum() / total * 100).map(lambda x: f"{x:.2f}%")
+                if total
+                else "0.00%"
+            )
+        print("descriptors", descriptors)
+        return descriptors
