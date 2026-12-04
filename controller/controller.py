@@ -4,6 +4,7 @@ from model.get_data import GetData
 from view.show_data import (
     show_filter,
     show_dashboard,
+    show_mean_scores,
     show_top_percentage,
     show_descriptors,
     show_superior,
@@ -80,7 +81,7 @@ class DashboardController:
         except Exception as e:
             show_error_message(f"Error occurred while calculating mean score", dashboard["mean_placeholder"])
         else:
-            dashboard["mean_placeholder"].metric("Mean Value", mean_score)
+            show_mean_scores(dashboard["mean_placeholder"], mean_score)
 
         # Top %
         try:
