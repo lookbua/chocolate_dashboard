@@ -2,8 +2,9 @@ import pandas as pd
 
 REQUIRED_COLUMNS = {
     "Product_Codes": {"Product", "Product_Name"},
-    "Data": {"Respondent_ID","Product", "Overall_Liking", "Purchase_Intent"},  
+    "Data": {"Respondent_ID", "Product", "Overall_Liking", "Purchase_Intent"},
 }
+
 
 class GetData:
     def __init__(self, data_source):

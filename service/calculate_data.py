@@ -5,7 +5,11 @@ from itertools import product
 
 class DataCalculator:
     def __init__(self, df, filter_product):
-        self.selected_products, self.overall_liking_score, self.purchase_intent_score = filter_product
+        (
+            self.selected_products,
+            self.overall_liking_score,
+            self.purchase_intent_score,
+        ) = filter_product
         self.filtered_df = df[
             (df["Product"].isin(self.selected_products))
             & df["Overall_Liking"].between(*self.overall_liking_score)

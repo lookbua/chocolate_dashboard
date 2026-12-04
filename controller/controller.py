@@ -19,14 +19,16 @@ class DashboardController:
         self.data_model = GetData("Junior_Automation_Engineer_Exercise (1).xlsx")
         self.product_dict = None
         self.processed_data = None
-        
+
     def load_data(self):
         try:
             codes_df = self.data_model.fetch_data("Product_Codes")
             self.product_dict = self.data_model.product_names_dict(codes_df)
 
             data_df = self.data_model.fetch_data("Data")
-            self.processed_data = self.data_model.process_data(data_df, self.product_dict)
+            self.processed_data = self.data_model.process_data(
+                data_df, self.product_dict
+            )
         except FileNotFoundError:
             show_error_message("The data file could not be found.")
             return False
@@ -38,7 +40,6 @@ class DashboardController:
             return False
         return True
 
-
     def run(self):
         st.set_page_config(layout="wide")
         if not self.load_data():
@@ -47,6 +48,7 @@ class DashboardController:
         # Display filters
         filter_list = show_filter(all_products=self.product_dict.values())
         print("filter_list:", filter_list, type(filter_list))
+        logger.info("Generating dashboard result")
         try:
             calculator = DataCalculator(
                 df=self.processed_data, filter_product=filter_list
@@ -79,7 +81,10 @@ class DashboardController:
                 mean_score_type=dashboard["mean_score_type"]
             )
         except Exception as e:
-            show_error_message(f"Error occurred while calculating mean score", dashboard["mean_placeholder"])
+            show_error_message(
+                f"Error occurred while calculating mean score",
+                dashboard["mean_placeholder"],
+            )
         else:
             show_mean_scores(dashboard["mean_placeholder"], mean_score)
 
@@ -87,7 +92,10 @@ class DashboardController:
         try:
             top_per = calculator.top_percentage()
         except Exception as e:
-            show_error_message(f"Error occurred while calculating top percentage", dashboard["top_box_placeholder"])
+            show_error_message(
+                f"Error occurred while calculating top percentage",
+                dashboard["top_box_placeholder"],
+            )
         else:
             show_top_percentage(dashboard["top_box_placeholder"], top_per)
 
@@ -95,7 +103,10 @@ class DashboardController:
         try:
             descriptors = calculator.get_descriptors()
         except Exception as e:
-            show_error_message(f"Error occurred while calculating descriptors", dashboard["descriptors_placeholder"])
+            show_error_message(
+                f"Error occurred while calculating descriptors",
+                dashboard["descriptors_placeholder"],
+            )
         else:
             show_descriptors(dashboard["descriptors_placeholder"], descriptors)
 
@@ -103,11 +114,12 @@ class DashboardController:
         print("filtered_df", calculator.filtered_df["Product"].nunique())
         try:
             if calculator.filtered_df["Product"].nunique() < 3:
-                superior_result = (
-                    "Cannot generate result: Fewer than 3 products remain after filtering"
-                )
+                superior_result = "Cannot generate result: Fewer than 3 products remain after filtering"
             else:
                 superior_result = calculator.superior_calculation()
             show_superior(dashboard["superior_placeholder"], superior_result)
         except Exception as e:
-            show_error_message(f"Error occurred while calculating superior", dashboard["superior_placeholder"])
+            show_error_message(
+                f"Error occurred while calculating superior",
+                dashboard["superior_placeholder"],
+            )

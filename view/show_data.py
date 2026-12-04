@@ -66,9 +66,11 @@ def show_dashboard():
         "superior_placeholder": superior_placeholder,
     }
 
+
 def show_mean_scores(placeholder, mean_scores):
     for product, score in mean_scores.items():
         placeholder.write(f"**{product}**: {score}")
+
 
 def show_top_percentage(placeholder, top_per):
     for product, values in top_per.items():
@@ -79,7 +81,8 @@ def show_top_percentage(placeholder, top_per):
         col1.write(f"Overall Liking: {values['Overall_Liking']}")
         col2.write(f"Purchase Intent: {values['Purchase_Intent']}")
         placeholder.divider()
-        
+
+
 def show_top_percentage(placeholder, top_per):
     for product, values in top_per.items():
         placeholder.write(f"**{product}**")
