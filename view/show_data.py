@@ -95,3 +95,7 @@ def show_superior(placeholder, superior_result):
         for i, row in superior_result["results"].iterrows():
             p_value = row["P-value"]
             placeholder.badge(f"{row['Comparison']}: P-value = {p_value:.3g}")
+
+
+def show_error_message(message, placeholder=st):
+    placeholder.error(message)
