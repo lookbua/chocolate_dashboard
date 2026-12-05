@@ -1,4 +1,5 @@
 import streamlit as st
+import pandas as pd
 
 
 def show_filter(all_products):
@@ -33,33 +34,34 @@ def show_dashboard():
     col1, col2 = st.columns(2)
 
     with col1:
-        with st.container(border=True, height=400):
-            st.subheader("Mean scores")
-            mean_score_type = st.selectbox(
+        with st.container(border=True, height=300):
+            title_col, select_col = st.columns([1, 1.2], vertical_alignment="center")
+            title_col.subheader("Mean scores")
+            mean_score_type = select_col.selectbox(
                 "Select Mean Score Type",
                 ["Overall_Liking", "Purchase_Intent"],
                 format_func=lambda x: {
                     "Overall_Liking": "Overall Liking Score",
                     "Purchase_Intent": "Purchase Intent Score",
                 }[x],
+                label_visibility="collapsed",
             )
-
             mean_placeholder = st.container()
 
     with col2:
-        with st.container(border=True, height=400):
+        with st.container(border=True, height=300):
             st.subheader("Top box %")
             top_box_placeholder = st.container()
 
     col3, col4 = st.columns(2)
 
     with col3:
-        with st.container(border=True, height=400):
+        with st.container(border=True, height=300):
             st.subheader("Descriptors")
             descriptors_placeholder = st.container()
 
     with col4:
-        with st.container(border=True, height=400):
+        with st.container(border=True, height=300):
             st.subheader("Superior?")
             superior_placeholder = st.container()
 
@@ -72,42 +74,134 @@ def show_dashboard():
     }
 
 
-def show_mean_scores(placeholder, mean_scores):
-    for product, score in mean_scores.items():
-        placeholder.write(f"**{product}**: {score}")
+def show_mean_scores(placeholder, mean_scores, per_row=3):
+    items = list(mean_scores.items())
+    max_score = max(mean_scores.values())
+
+    for i in range(0, len(items), per_row):
+        cols = placeholder.columns(per_row)
+        for col, (product, score) in zip(cols, items[i : i + per_row]):
+            if score == max_score:
+                col.markdown(
+                    f"""
+                    <div style="font-size: 14px;">{product}</div>
+                    <div style="font-size: 36px; color: green;">
+                        {score:.2f}
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            else:
+                col.metric(label=product, value=f"{score:.2f}")
 
 
 def show_top_percentage(placeholder, top_per):
-    for product, values in top_per.items():
-        placeholder.write(f"**{product}**")
+    df = pd.DataFrame(top_per).T
+    df = df[["Overall_Liking", "Purchase_Intent"]]
+    placeholder.dataframe(
+        df,
+        width="stretch",
+        column_config={
+            "Overall_Liking": st.column_config.ProgressColumn(
+                "Overall Liking", min_value=0, max_value=100, format="%.1f%%"
+            ),
+            "Purchase_Intent": st.column_config.ProgressColumn(
+                "Purchase Intent", min_value=0, max_value=100, format="%.1f%%"
+            ),
+        },
+    )
 
-        col1, col2 = placeholder.columns(2)
+def descriptors_filter(placeholder, descriptors):
+    left_col, right_col = placeholder.columns(2)
 
-        col1.write(f"Overall Liking: {values['Overall_Liking']}")
-        col2.write(f"Purchase Intent: {values['Purchase_Intent']}")
-        placeholder.divider()
+    sort_order = left_col.radio(
+        "Sort by value",
+        ["Descending", "Ascending"],
+        horizontal=True
+    )
 
+    descriptor_names = list(dict.fromkeys(
+        name
+        for values in descriptors.values()
+        if not isinstance(values, str)
+        for name in values.index
+    ))
 
+    selected_descriptors = []
+
+    with right_col.popover("Select descriptors"):
+        col1, col2 = st.columns(2, gap="small")
+
+        if col1.button("Select All", type="tertiary"):
+            for name in descriptor_names:
+                st.session_state[f"descriptor_{name}"] = True
+
+        if col2.button("Clear All", type="tertiary"):
+            for name in descriptor_names:
+                st.session_state[f"descriptor_{name}"] = False
+
+        for name in descriptor_names:
+            if st.checkbox(name, value=True, key=f"descriptor_{name}"):
+                selected_descriptors.append(name)
+
+    return sort_order, selected_descriptors
+    
 def show_descriptors(placeholder, descriptors):
+    sort_order, selected_descriptors = descriptors_filter(placeholder, descriptors)
+    
+    if not selected_descriptors:
+        placeholder.warning("Please select at least one descriptor.")
+        return
+
+
     for product, values in descriptors.items():
-        placeholder.write(f"**{product}**")
-        if isinstance(values, str):
-            placeholder.write(values)
-        else:
-            placeholder.dataframe(values.to_frame().T, hide_index=True)
+        with placeholder.expander(product, expanded=True):
+            if isinstance(values, str):
+                st.caption(values)
+            else:
+                df = (
+                    values[values.index.isin(selected_descriptors)]
+                    .sort_values(ascending=(sort_order == "Ascending"))
+                    .to_frame()
+                    .T
+                )
+                styled_df = (
+                    df.style.highlight_max(
+                        axis=1, props="color: green; font-weight: bold;"
+                    )
+                    .highlight_min(axis=1, props="color: red; font-weight: bold;")
+                    .format("{:.1f}%")
+                )
+
+                st.dataframe(styled_df, hide_index=True, width="stretch")
 
 
 def show_superior(placeholder, superior_result):
     if isinstance(superior_result, str):
-        placeholder.warning(superior_result)
+        placeholder.warning(superior_result, icon="⚠️")
+        return
+
+    message = (
+        f"**{superior_result['max_products']}** is "
+        f"**{superior_result['superior']}** product"
+    )
+
+    if superior_result["superior"] == "Superior":
+        placeholder.success(message, icon="🏆")
     else:
-        placeholder.write(
-            f"**{superior_result['max_products']} is {superior_result['superior']} Product**"
+        placeholder.error(message, icon="❌")
+
+    for _, row in superior_result["results"].iterrows():
+        p_value = row["P-value"]
+        significant = p_value < 0.05
+        placeholder.badge(
+            f"{row['Comparison']}: p = {p_value:.3g}",
+            icon=(
+                ":material/check_circle:" if significant else ":material/remove_circle:"
+            ),
+            color="green" if significant else "red",
         )
-        for i, row in superior_result["results"].iterrows():
-            p_value = row["P-value"]
-            placeholder.badge(f"{row['Comparison']}: P-value = {p_value:.3g}")
 
 
 def show_error_message(message, placeholder=st):
-    placeholder.error(message)
+    placeholder.error(message, icon="🚨")

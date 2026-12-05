@@ -21,7 +21,7 @@ class DataCalculator:
         for product in self.selected_products:
             product_df = self.filtered_df[self.filtered_df["Product"] == product]
             mean_value = product_df[mean_score_type].mean()
-            result[product] = f"{mean_value:.2f}"
+            result[product] = round(mean_value, 2)
         return result
 
     def top_percentage(self):
@@ -31,14 +31,24 @@ class DataCalculator:
             total = len(product_df)
             result[product] = {
                 "Overall_Liking": (
-                    f"{product_df['Overall_Liking'].between(7, 9).sum() / total:.2%}"
+                    round(
+                        (product_df["Overall_Liking"].between(7, 9).sum())
+                        * 100
+                        / total,
+                        2,
+                    )
                     if total
-                    else "0.00%"
+                    else 0
                 ),
                 "Purchase_Intent": (
-                    f"{product_df['Purchase_Intent'].between(4, 5).sum() / total:.2%}"
+                    round(
+                        (product_df["Purchase_Intent"].between(4, 5).sum())
+                        * 100
+                        / total,
+                        2,
+                    )
                     if total
-                    else "0.00%"
+                    else 0
                 ),
             }
         return result
@@ -52,7 +62,7 @@ class DataCalculator:
                 continue
             descriptors[product] = (
                 product_df.iloc[:, 4:].sum() / len(product_df) * 100
-            ).map(lambda x: f"{x:.2f}%")
+            ).map(lambda x: round(x, 2))
         return descriptors
 
     def can_calculate_superior(self):
