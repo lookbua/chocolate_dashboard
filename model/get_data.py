@@ -14,7 +14,6 @@ class GetData:
         df = pd.read_excel(self.data_source, sheet_name=sheet_name)
         required = REQUIRED_COLUMNS.get(sheet_name, set())
         missing = required - set(df.columns)
-        print("missing columns:", missing)
         if missing:
             raise ValueError(
                 f"Sheet '{sheet_name}' is missing columns: {sorted(missing)}"

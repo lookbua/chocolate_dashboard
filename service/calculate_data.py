@@ -17,25 +17,17 @@ class DataCalculator:
         ]
 
     def mean_score(self, mean_score_type):
-        column_name = mean_score_type.replace(" Score", "").replace(" ", "_")
         result = {}
         for product in self.selected_products:
             product_df = self.filtered_df[self.filtered_df["Product"] == product]
-            mean_value = product_df[column_name].mean()
+            mean_value = product_df[mean_score_type].mean()
             result[product] = f"{mean_value:.2f}"
-            print("mean_score", product, mean_value, result[product])
         return result
 
     def top_percentage(self):
         result = {}
         for product in self.selected_products:
             product_df = self.filtered_df[self.filtered_df["Product"] == product]
-            print(
-                "product_df",
-                len(product_df),
-                product_df["Overall_Liking"].between(7, 9).sum(),
-                product_df["Purchase_Intent"].between(4, 5).sum(),
-            )
             total = len(product_df)
             result[product] = {
                 "Overall_Liking": (
@@ -49,22 +41,24 @@ class DataCalculator:
                     else "0.00%"
                 ),
             }
-            print(result)
         return result
 
     def get_descriptors(self):
         descriptors = {}
-        descriptors_columns = self.filtered_df.columns[4:].tolist()
         for product in self.selected_products:
             product_df = self.filtered_df[self.filtered_df["Product"] == product]
-            total = len(product_df)
+            if product_df.empty:
+                descriptors[product] = "No data available"
+                continue
             descriptors[product] = (
-                (product_df.iloc[:, 4:].sum() / total * 100).map(lambda x: f"{x:.2f}%")
-                if total
-                else "0.00%"
-            )
-        print("descriptors", descriptors)
+                product_df.iloc[:, 4:].sum() / len(product_df) * 100
+            ).map(lambda x: f"{x:.2f}%")
         return descriptors
+
+    def can_calculate_superior(self):
+        if self.filtered_df["Product"].nunique() < 3:
+            return False
+        return True
 
     def superior_calculation(self):
         results = []
@@ -73,6 +67,8 @@ class DataCalculator:
         # find highest mean score product
         mean_scores = self.filtered_df.groupby("Product")["Overall_Liking"].mean()
         max_products = mean_scores[mean_scores == mean_scores.max()].index.tolist()
+        if len(max_products) > 1:
+            return f"Cannot generate result: {', '.join(max_products)} are tied for the highest mean"
         other_products = mean_scores.index.difference(max_products).tolist()
 
         # prepare data for paired t-tests
@@ -85,6 +81,12 @@ class DataCalculator:
         for product1, product2 in comparisons:
 
             paired = customer_ratings[[product1, product2]].dropna()
+            diff = paired[product1] - paired[product2]
+            if diff.nunique() < 2:
+                return (
+                    f"Cannot generate result: not enough respondents rated both "
+                    f"{product1} and {product2}"
+                )
 
             result = stats.ttest_rel(
                 paired[product1], paired[product2], alternative="greater"
@@ -105,7 +107,7 @@ class DataCalculator:
             "Superior" if (results_df["P-value"] < alpha).all() else "Not Superior"
         )
         return {
-            "results": pd.DataFrame(results),
+            "results": results_df,
             "max_products": max_products[0],
             "superior": superior_result,
         }

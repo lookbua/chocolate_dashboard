@@ -10,7 +10,7 @@ def show_filter(all_products):
         selected_product = st.multiselect(
             "Select Products",
             options=all_products,
-            default=None,
+            default=all_products,
             placeholder="Choose products",
         )
 
@@ -37,8 +37,13 @@ def show_dashboard():
             st.subheader("Mean scores")
             mean_score_type = st.selectbox(
                 "Select Mean Score Type",
-                ["Overall Liking Score", "Purchase Intent Score"],
+                ["Overall_Liking", "Purchase_Intent"],
+                format_func=lambda x: {
+                    "Overall_Liking": "Overall Liking Score",
+                    "Purchase_Intent": "Purchase Intent Score",
+                }[x],
             )
+
             mean_placeholder = st.container()
 
     with col2:
@@ -83,25 +88,16 @@ def show_top_percentage(placeholder, top_per):
         placeholder.divider()
 
 
-def show_top_percentage(placeholder, top_per):
-    for product, values in top_per.items():
-        placeholder.write(f"**{product}**")
-
-        col1, col2 = placeholder.columns(2)
-
-        col1.write(f"Overall Liking: {values['Overall_Liking']}")
-        col2.write(f"Purchase Intent: {values['Purchase_Intent']}")
-        placeholder.divider()
-
-
 def show_descriptors(placeholder, descriptors):
     for product, values in descriptors.items():
         placeholder.write(f"**{product}**")
-        placeholder.dataframe(values.to_frame().T, hide_index=True)
+        if isinstance(values, str):
+            placeholder.write(values)
+        else:
+            placeholder.dataframe(values.to_frame().T, hide_index=True)
 
 
 def show_superior(placeholder, superior_result):
-    print(superior_result)
     if isinstance(superior_result, str):
         placeholder.warning(superior_result)
     else:
