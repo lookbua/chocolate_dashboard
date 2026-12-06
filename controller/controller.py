@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 class DashboardController:
     def __init__(self):
-        self.data_model = GetData("Junior_Automation_Engineer_Exercise (1).xlsx")
+        self.data_model = GetData("data/Junior_Automation_Engineer_Exercise (1).xlsx")
         self.product_dict = None
         self.processed_data = None
 
