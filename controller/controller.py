@@ -11,7 +11,7 @@ from view.show_data import (
     show_descriptors,
     show_superior,
     show_error_message,
-    show_available_product
+    show_available_product,
 )
 from service.calculate_data import DataCalculator
 
@@ -43,9 +43,9 @@ class DashboardController:
         return True
 
     def run(self):
-        
+
         configure_page()
-        
+
         if not self.load_data():
             return
 
@@ -85,73 +85,70 @@ class DashboardController:
 
     def run_analysis(self, calculator, dashboard):
         logger.info("Run analysis")
-        
+
         self.find_missing_product(calculator, dashboard)
-        
-        # Mean Score
-        try:
-            mean_score = calculator.mean_score(
+
+        self._run_section(
+            name="mean score",
+            placeholder=dashboard["mean_placeholder"],
+            calculate=lambda: calculator.mean_score(
                 mean_score_type=dashboard["mean_score_type"]
-            )
-        except Exception as e:
-            logger.error("Error occurred while calculating mean score: %s", str(e))
-            show_error_message(
-                f"Error occurred while calculating mean score",
-                dashboard["mean_placeholder"],
-            )
-        else:
-            logger.info("Mean score results: %s", mean_score)
-            show_mean_scores(dashboard["mean_placeholder"], mean_score)
+            ),
+            display=show_mean_scores,
+        )
+        self._run_section(
+            name="top percentage",
+            placeholder=dashboard["top_box_placeholder"],
+            calculate=calculator.top_percentage,
+            display=show_top_percentage,
+        )
+        self._run_section(
+            name="descriptors",
+            placeholder=dashboard["descriptors_placeholder"],
+            calculate=calculator.get_descriptors,
+            display=show_descriptors,
+        )
+        self._run_superior(calculator, dashboard["superior_placeholder"])
 
-        # Top %
+    def _run_section(self, name, placeholder, calculate, display):
         try:
-            top_per = calculator.top_percentage()
-        except Exception as e:
-            logger.error("Error occurred while calculating top percentage: %s", str(e))
-            show_error_message(
-                f"Error occurred while calculating top percentage",
-                dashboard["top_box_placeholder"],
-            )
-        else:
-            logger.info("Top percentage results: %s", top_per)
-            show_top_percentage(dashboard["top_box_placeholder"], top_per)
+            result = calculate()
+        except Exception:
+            logger.exception("Error occurred while calculating %s", name)
+            show_error_message(f"Error occurred while calculating {name}", placeholder)
+            return
 
-        # Descriptors
-        try:
-            descriptors = calculator.get_descriptors()
-        except Exception as e:
-            logger.error("Error occurred while calculating descriptors: %s", str(e))
-            show_error_message(
-                f"Error occurred while calculating descriptors",
-                dashboard["descriptors_placeholder"],
-            )
-        else:
-            logger.info("Descriptors results: %s", descriptors)
-            show_descriptors(dashboard["descriptors_placeholder"], descriptors)
+        logger.info("%s results: %s", name.capitalize(), result)
+        display(placeholder, result)
 
-        # Superior
+    def _run_superior(self, calculator, placeholder):
         if not calculator.can_calculate_superior():
-            message = (
-                "Cannot generate result: Fewer than 3 products remain after filtering"
+            logger.info(
+                "Superior results: %s",
+                "Cannot generate result: Fewer than 3 products remain after filtering",
             )
-            show_superior(dashboard["superior_placeholder"], message)
-            logger.info("Superior results: %s", message)
-        else:
-            try:
-                superior_result = calculator.superior_calculation()
-            except Exception as e:
-                logger.error("Error occurred while calculating superior: %s", str(e))
-                show_error_message(
-                    f"Error occurred while calculating superior",
-                    dashboard["superior_placeholder"],
-                )
-            else:
-                logger.info("Superior results: %s", superior_result)
-                show_superior(dashboard["superior_placeholder"], superior_result)
-                
-    def find_missing_product(self, calculator,dashboard):
+            show_superior(
+                placeholder,
+                "Cannot generate result: Fewer than 3 products remain after filtering",
+            )
+            return
+
+        self._run_section(
+            name="superior",
+            placeholder=placeholder,
+            calculate=calculator.superior_calculation,
+            display=show_superior,
+        )
+
+    def find_missing_product(self, calculator, dashboard):
         available_products = set(calculator.filtered_df["Product"].unique())
-        missing = [product for product in calculator.selected_products if product not in available_products]
+        missing = [
+            product
+            for product in calculator.selected_products
+            if product not in available_products
+        ]
         if missing:
-            show_available_product(dashboard["available_product"], f"No responses remaining for: **{', '.join(missing)}**")
-        
+            show_available_product(
+                dashboard["available_product"],
+                f"No responses remaining for: **{', '.join(missing)}**",
+            )
