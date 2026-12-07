@@ -110,11 +110,20 @@ class DataCalculator:
                     "T-statistic": result.statistic,
                     "P-value": result.pvalue,
                     "N": len(paired),
-                    "Superior_result": "Superior" if result.pvalue < alpha else "Not Superior"
+                    "Superior_result": (
+                        "Superior" if result.pvalue < alpha else "Not Superior"
+                    ),
                 }
             )
         results_df = pd.DataFrame(results).reindex(
-            columns=["Comparison", "Mean Difference", "T-statistic", "P-value", "N", "Superior_result"]
+            columns=[
+                "Comparison",
+                "Mean Difference",
+                "T-statistic",
+                "P-value",
+                "N",
+                "Superior_result",
+            ]
         )
         superior_result = (
             "Superior" if (results_df["P-value"] < alpha).all() else "Not Superior"

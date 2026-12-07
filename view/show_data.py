@@ -1,14 +1,12 @@
 import streamlit as st
 import pandas as pd
 
+
 def configure_page():
-    st.set_page_config(
-        page_title="Chocolate Dashboard",
-        page_icon="🍫",
-        layout="wide"
-    )
+    st.set_page_config(page_title="Chocolate Dashboard", page_icon="🍫", layout="wide")
     st.title("Chocolate Dashboard 🍫")
-    
+
+
 def show_filter(all_products):
 
     col1, col2, col3 = st.columns(3)
@@ -81,8 +79,10 @@ def show_dashboard():
         "superior_placeholder": superior_placeholder,
     }
 
+
 def show_available_product(placeholder, message):
     placeholder.info(message)
+
 
 def show_mean_scores(placeholder, mean_scores, per_row=3):
     items = list(mean_scores.items())
@@ -121,22 +121,23 @@ def show_top_percentage(placeholder, top_per):
         },
     )
 
+
 def descriptors_filter(placeholder, descriptors):
     left_col, right_col = placeholder.columns(2)
 
     sort_order = left_col.radio(
-        "Sort by value",
-        ["Descending", "Ascending"],
-        horizontal=True
+        "Sort by value", ["Descending", "Ascending"], horizontal=True
     )
 
-    descriptor_names = list(dict.fromkeys(
-        name
-        for values in descriptors.values()
-        if not isinstance(values, str)
-        for name in values.index
-    ))
-    
+    descriptor_names = list(
+        dict.fromkeys(
+            name
+            for values in descriptors.values()
+            if not isinstance(values, str)
+            for name in values.index
+        )
+    )
+
     with right_col.popover("Select descriptors", use_container_width=True):
         chosen = st.multiselect(
             "Descriptors",
@@ -148,14 +149,14 @@ def descriptors_filter(placeholder, descriptors):
     selected_descriptors = chosen or descriptor_names
 
     return sort_order, selected_descriptors
-    
+
+
 def show_descriptors(placeholder, descriptors):
     sort_order, selected_descriptors = descriptors_filter(placeholder, descriptors)
-    
+
     if not selected_descriptors:
         placeholder.warning("Please select at least one descriptor.")
         return
-
 
     for product, values in descriptors.items():
         with placeholder.expander(product, expanded=True):
