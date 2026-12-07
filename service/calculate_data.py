@@ -2,6 +2,11 @@ import pandas as pd
 from scipy import stats
 from itertools import product
 
+LIKING_TOP_BOX = (7, 9)
+INTENT_TOP_BOX = (4, 5)
+DEFAULT_ALPHA = 0.05
+FIRST_DESCRIPTOR_COL = 4
+
 
 class DataCalculator:
     def __init__(self, df, filter_product):
@@ -16,64 +21,41 @@ class DataCalculator:
             & df["Purchase_Intent"].between(*purchase_intent_score)
         ]
 
+    def _ordered(self, frame: pd.DataFrame) -> pd.DataFrame:
+        return frame.reindex(self.selected_products).dropna(how="all")
+
     def mean_score(self, mean_score_type):
-        result = {}
-        for product in self.selected_products:
-            product_df = self.filtered_df[self.filtered_df["Product"] == product]
-            if product_df.empty:
-                continue
-            mean_value = product_df[mean_score_type].mean()
-            result[product] = round(mean_value, 2)
+        means = self.filtered_df.groupby("Product")[mean_score_type].mean().round(2)
+        result = self._ordered(means).to_dict()
         return result
 
     def top_percentage(self):
-        result = {}
-        for product in self.selected_products:
-            product_df = self.filtered_df[self.filtered_df["Product"] == product]
-            if product_df.empty:
-                continue
-            total = len(product_df)
-            result[product] = {
-                "Overall_Liking": (
-                    round(
-                        (product_df["Overall_Liking"].between(7, 9).sum())
-                        * 100
-                        / total,
-                        2,
-                    )
-                    if total
-                    else 0
-                ),
-                "Purchase_Intent": (
-                    round(
-                        (product_df["Purchase_Intent"].between(4, 5).sum())
-                        * 100
-                        / total,
-                        2,
-                    )
-                    if total
-                    else 0
-                ),
+        df = self.filtered_df
+        flags = pd.DataFrame(
+            {
+                "Product": df["Product"],
+                "Overall_Liking": df["Overall_Liking"].between(*LIKING_TOP_BOX),
+                "Purchase_Intent": df["Purchase_Intent"].between(*INTENT_TOP_BOX),
             }
+        )
+        top_per = flags.groupby("Product").mean() * 100
+        result = self._ordered(top_per.round(2)).to_dict("index")
         return result
 
     def get_descriptors(self):
-        descriptors = {}
-        for product in self.selected_products:
-            product_df = self.filtered_df[self.filtered_df["Product"] == product]
-            if product_df.empty:
-                continue
-            descriptors[product] = (
-                product_df.iloc[:, 4:].sum() / len(product_df) * 100
-            ).map(lambda x: round(x, 2))
-        return descriptors
+        descriptors_list = self.filtered_df.iloc[
+            :, FIRST_DESCRIPTOR_COL:
+        ].columns.to_list()
+        descriptors = self.filtered_df.groupby("Product")[descriptors_list].mean() * 100
+        result = self._ordered(descriptors.round(2))
+
+        return {product: row for product, row in result.iterrows()}
 
     def can_calculate_superior(self):
         return self.filtered_df["Product"].nunique() >= 3
 
     def superior_calculation(self):
         results = []
-        alpha = 0.05
 
         # find highest mean score product
         mean_scores = self.filtered_df.groupby("Product")["Overall_Liking"].mean()
@@ -111,7 +93,7 @@ class DataCalculator:
                     "P-value": result.pvalue,
                     "N": len(paired),
                     "Superior_result": (
-                        "Superior" if result.pvalue < alpha else "Not Superior"
+                        "Superior" if result.pvalue < DEFAULT_ALPHA else "Not Superior"
                     ),
                 }
             )
@@ -126,7 +108,9 @@ class DataCalculator:
             ]
         )
         superior_result = (
-            "Superior" if (results_df["P-value"] < alpha).all() else "Not Superior"
+            "Superior"
+            if (results_df["P-value"] < DEFAULT_ALPHA).all()
+            else "Not Superior"
         )
         return {
             "results": results_df,
