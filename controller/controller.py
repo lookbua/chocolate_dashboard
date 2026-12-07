@@ -1,9 +1,7 @@
-import streamlit as st
 import logging
 
 from model.get_data import GetData
 from view.show_data import (
-    configure_page,
     show_filter,
     show_dashboard,
     show_mean_scores,
@@ -43,8 +41,6 @@ class DashboardController:
         return True
 
     def run(self):
-
-        configure_page()
 
         if not self.load_data():
             return

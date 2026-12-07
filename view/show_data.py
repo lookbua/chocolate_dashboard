@@ -7,6 +7,15 @@ def configure_page():
     st.title("Chocolate Dashboard 🍫")
 
 
+def create_app_area():
+    return st.empty()
+
+
+def show_fatal_error(app_area, message):
+    app_area.empty()
+    show_error_message(message)
+
+
 def show_filter(all_products):
 
     col1, col2, col3 = st.columns(3)
