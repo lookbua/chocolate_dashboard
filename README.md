@@ -90,7 +90,6 @@ If any of these requirements are not satisfied, the dashboard does not perform t
 | Python | Core programming language |
 | Streamlit | Interactive web application and user interface |
 | Pandas | Data manipulation and analysis |
-| NumPy | Numerical computations |
 | SciPy | Statistical hypothesis testing |
 | Git | Version control |
 
@@ -144,7 +143,7 @@ Follow the steps below to set up and run the application locally.
 
 Ensure that the following software is installed on your machine:
 
-- Python 3.10 or higher
+- Python 3.9.13 (tested version)
 - pip (Python package manager)
 - Git
 

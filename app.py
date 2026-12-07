@@ -7,6 +7,8 @@ setup_logger()
 
 logger = logging.getLogger(__name__)
 
+DATA_PATH = "data/Junior_Automation_Engineer_Exercise (1).xlsx"
+
 if __name__ == "__main__":
-    controller = DashboardController()
+    controller = DashboardController(DATA_PATH)
     controller.run()

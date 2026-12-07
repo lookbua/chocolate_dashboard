@@ -1,9 +1,15 @@
 import streamlit as st
 import pandas as pd
 
-
+def configure_page():
+    st.set_page_config(
+        page_title="Chocolate Dashboard",
+        page_icon="🍫",
+        layout="wide"
+    )
+    st.title("Chocolate Dashboard 🍫")
+    
 def show_filter(all_products):
-    st.title("Chocolate Dashboard")
 
     col1, col2, col3 = st.columns(3)
 
@@ -30,6 +36,7 @@ def show_filter(all_products):
 
 def show_dashboard():
     # 2 x 2 grid
+    available_product = st.container()
 
     col1, col2 = st.columns(2)
 
@@ -66,6 +73,7 @@ def show_dashboard():
             superior_placeholder = st.container()
 
     return {
+        "available_product": available_product,
         "mean_score_type": mean_score_type,
         "mean_placeholder": mean_placeholder,
         "top_box_placeholder": top_box_placeholder,
@@ -73,6 +81,8 @@ def show_dashboard():
         "superior_placeholder": superior_placeholder,
     }
 
+def show_available_product(placeholder, message):
+    placeholder.info(message)
 
 def show_mean_scores(placeholder, mean_scores, per_row=3):
     items = list(mean_scores.items())
@@ -126,23 +136,16 @@ def descriptors_filter(placeholder, descriptors):
         if not isinstance(values, str)
         for name in values.index
     ))
-
-    selected_descriptors = []
-
-    with right_col.popover("Select descriptors"):
-        col1, col2 = st.columns(2, gap="small")
-
-        if col1.button("Select All", type="tertiary"):
-            for name in descriptor_names:
-                st.session_state[f"descriptor_{name}"] = True
-
-        if col2.button("Clear All", type="tertiary"):
-            for name in descriptor_names:
-                st.session_state[f"descriptor_{name}"] = False
-
-        for name in descriptor_names:
-            if st.checkbox(name, value=True, key=f"descriptor_{name}"):
-                selected_descriptors.append(name)
+    
+    with right_col.popover("Select descriptors", use_container_width=True):
+        chosen = st.multiselect(
+            "Descriptors",
+            descriptor_names,
+            default=[],
+            placeholder="All descriptors",
+            label_visibility="collapsed",
+        )
+    selected_descriptors = chosen or descriptor_names
 
     return sort_order, selected_descriptors
     
@@ -193,7 +196,7 @@ def show_superior(placeholder, superior_result):
 
     for _, row in superior_result["results"].iterrows():
         p_value = row["P-value"]
-        significant = p_value < 0.05
+        significant = row["Superior_result"] == "Superior"
         placeholder.badge(
             f"{row['Comparison']}: p = {p_value:.3g}",
             icon=(

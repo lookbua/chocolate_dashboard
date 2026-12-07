@@ -20,10 +20,10 @@ class GetData:
             )
         return df
 
-    def product_names_dict(self, df):
-        return df.set_index("Product")["Product_Name"].to_dict()
+    def load_data(self):
+        codes_df = self.fetch_data("Product_Codes")
+        product_dict = codes_df.set_index("Product")["Product_Name"].to_dict()
 
-    def process_data(self, df, product_dict):
-        df = df.copy()
-        df["Product"] = df["Product"].replace(product_dict)
-        return df
+        data_df = self.fetch_data("Data")
+        data_df["Product"] = data_df["Product"].replace(product_dict)
+        return product_dict, data_df

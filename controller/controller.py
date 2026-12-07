@@ -1,7 +1,9 @@
-from model.get_data import GetData
+import streamlit as st
+import logging
 
-# from service.dashboard_service import DashboardService
+from model.get_data import GetData
 from view.show_data import (
+    configure_page,
     show_filter,
     show_dashboard,
     show_mean_scores,
@@ -9,29 +11,23 @@ from view.show_data import (
     show_descriptors,
     show_superior,
     show_error_message,
+    show_available_product
 )
 from service.calculate_data import DataCalculator
-import streamlit as st
-import logging
+
 
 logger = logging.getLogger(__name__)
 
 
 class DashboardController:
-    def __init__(self):
-        self.data_model = GetData("data/Junior_Automation_Engineer_Exercise (1).xlsx")
+    def __init__(self, path):
+        self.data_model = GetData(path)
         self.product_dict = None
         self.processed_data = None
 
     def load_data(self):
         try:
-            codes_df = self.data_model.fetch_data("Product_Codes")
-            self.product_dict = self.data_model.product_names_dict(codes_df)
-
-            data_df = self.data_model.fetch_data("Data")
-            self.processed_data = self.data_model.process_data(
-                data_df, self.product_dict
-            )
+            self.product_dict, self.processed_data = self.data_model.load_data()
         except FileNotFoundError:
             show_error_message("The data file could not be found.")
             logger.error("Data Source file not found")
@@ -47,7 +43,9 @@ class DashboardController:
         return True
 
     def run(self):
-        st.set_page_config(layout="wide")
+        
+        configure_page()
+        
         if not self.load_data():
             return
 
@@ -73,11 +71,11 @@ class DashboardController:
 
         # Check empty data
         if calculator.filtered_df.empty:
-            self.display_empty_message(dashboard)
+            self.handle_empty_results(dashboard)
         else:
-            self.display_results(calculator, dashboard)
+            self.run_analysis(calculator, dashboard)
 
-    def display_empty_message(self, dashboard):
+    def handle_empty_results(self, dashboard):
         message = "No results match your current filters."
         logger.info(message)
 
@@ -85,9 +83,11 @@ class DashboardController:
             if "placeholder" in key:
                 placeholder.info(message)
 
-    def display_results(self, calculator, dashboard):
-        logger.info("Displaying results")
-
+    def run_analysis(self, calculator, dashboard):
+        logger.info("Run analysis")
+        
+        self.find_missing_product(calculator, dashboard)
+        
         # Mean Score
         try:
             mean_score = calculator.mean_score(
@@ -148,3 +148,10 @@ class DashboardController:
             else:
                 logger.info("Superior results: %s", superior_result)
                 show_superior(dashboard["superior_placeholder"], superior_result)
+                
+    def find_missing_product(self, calculator,dashboard):
+        available_products = set(calculator.filtered_df["Product"].unique())
+        missing = [product for product in calculator.selected_products if product not in available_products]
+        if missing:
+            show_available_product(dashboard["available_product"], f"No responses remaining for: **{', '.join(missing)}**")
+        
