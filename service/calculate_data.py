@@ -125,7 +125,7 @@ class DataCalculator:
             if diff.nunique() < 2:
                 return (
                     f"Cannot generate result: not enough respondents rated both "
-                    f"{product1} and {product2}"
+                    f"{product1} and {product2} "
                     f"or zero variance in paired differences."
                 )
 

@@ -222,9 +222,7 @@ def show_descriptors(placeholder: DeltaGenerator, descriptors: dict) -> None:
 
     for product, values in descriptors.items():
         with placeholder.expander(product, expanded=True):
-            if isinstance(values, str):
-                st.caption(values)
-            else:
+            if isinstance(values, pd.Series):
                 df = (
                     values[values.index.isin(selected_descriptors)]
                     .sort_values(ascending=(sort_order == "Ascending"))
