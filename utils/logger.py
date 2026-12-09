@@ -3,6 +3,7 @@ from pathlib import Path
 
 
 def setup_logger():
+    """Configure application logging to both a file and the console."""
 
     # Get project root (parent of utils)
     project_dir = Path(__file__).resolve().parent.parent

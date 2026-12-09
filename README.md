@@ -143,7 +143,7 @@ Follow the steps below to set up and run the application locally.
 
 Ensure that the following software is installed on your machine:
 
-- Python 3.9.13 (tested version)
+- Python 3.14.8 (tested version)
 - pip (Python package manager)
 - Git
 

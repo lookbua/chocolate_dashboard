@@ -1,22 +1,44 @@
 import streamlit as st
 import pandas as pd
+from streamlit.delta_generator import DeltaGenerator
+from typing import Iterable
 
 
-def configure_page():
+def configure_page() -> None:
+    """Configure the Streamlit page and display the dashboard title."""
     st.set_page_config(page_title="Chocolate Dashboard", page_icon="🍫", layout="wide")
     st.title("Chocolate Dashboard 🍫")
 
 
-def create_app_area():
+def create_app_area() -> DeltaGenerator:
+    """Create an empty placeholder for the application.
+
+    Returns:
+        Streamlit placeholder for application content.
+    """
     return st.empty()
 
 
-def show_fatal_error(app_area, message):
+def show_fatal_error(app_area: DeltaGenerator, message: str) -> None:
+    """Clear the application area and display a fatal error.
+
+    Args:
+        app_area: Placeholder containing application content.
+        message: Error message to display.
+    """
     app_area.empty()
     show_error_message(message)
 
 
-def show_filter(all_products):
+def show_filter(all_products: Iterable[str]) -> tuple:
+    """Display product and score filters.
+
+    Args:
+        all_products: Collection of available product names.
+
+    Returns:
+        Selected products, overall liking range, and purchase intent range.
+    """
 
     col1, col2, col3 = st.columns(3)
 
@@ -41,8 +63,13 @@ def show_filter(all_products):
     return selected_product, overall_liking_score, purchase_intent_score
 
 
-def show_dashboard():
-    # 2 x 2 grid
+def show_dashboard() -> dict:
+    """Create a 2-by-2 dashboard layout for displaying analysis results.
+
+    Returns:
+        Dictionary containing dashboard placeholders and related variables.
+    """
+
     available_product = st.container()
 
     col1, col2 = st.columns(2)
@@ -89,11 +116,26 @@ def show_dashboard():
     }
 
 
-def show_available_product(placeholder, message):
+def show_available_product(placeholder: DeltaGenerator, message: str) -> None:
+    """Display an informational message about product availability.
+
+    Args:
+        placeholder: Container for displaying the message.
+        message: Information to display.
+    """
     placeholder.info(message)
 
 
-def show_mean_scores(placeholder, mean_scores, per_row=3):
+def show_mean_scores(
+    placeholder: DeltaGenerator, mean_scores: dict, per_row: int = 3
+) -> None:
+    """Display product mean scores and highlight the highest score.
+
+    Args:
+        placeholder: Container for displaying mean scores.
+        mean_scores: Mapping of product names to mean scores.
+        per_row: Number of product metrics displayed per row.
+    """
     items = list(mean_scores.items())
     max_score = max(mean_scores.values())
 
@@ -114,7 +156,13 @@ def show_mean_scores(placeholder, mean_scores, per_row=3):
                 col.metric(label=product, value=f"{score:.2f}")
 
 
-def show_top_percentage(placeholder, top_per):
+def show_top_percentage(placeholder: DeltaGenerator, top_per: dict) -> None:
+    """Display top-box percentages using progress bars.
+
+    Args:
+        placeholder: Container for displaying top-box percentages.
+        top_per: Top-box percentages for each product and score type.
+    """
     df = pd.DataFrame(top_per).T
     df = df[["Overall_Liking", "Purchase_Intent"]]
     placeholder.dataframe(
@@ -131,21 +179,20 @@ def show_top_percentage(placeholder, top_per):
     )
 
 
-def descriptors_filter(placeholder, descriptors):
+def _descriptors_filter(placeholder: DeltaGenerator, descriptors: dict) -> tuple:
+    """Display descriptor selection and sorting controls."""
+    descriptor_names = []
     left_col, right_col = placeholder.columns(2)
 
     sort_order = left_col.radio(
         "Sort by value", ["Descending", "Ascending"], horizontal=True
     )
 
-    descriptor_names = list(
-        dict.fromkeys(
-            name
-            for values in descriptors.values()
-            if not isinstance(values, str)
-            for name in values.index
-        )
-    )
+    for values in descriptors.values():
+        if isinstance(values, pd.Series):
+            descriptor_names.extend(values.index)
+
+    descriptor_names = list(dict.fromkeys(descriptor_names))
 
     with right_col.popover("Select descriptors", use_container_width=True):
         chosen = st.multiselect(
@@ -160,8 +207,14 @@ def descriptors_filter(placeholder, descriptors):
     return sort_order, selected_descriptors
 
 
-def show_descriptors(placeholder, descriptors):
-    sort_order, selected_descriptors = descriptors_filter(placeholder, descriptors)
+def show_descriptors(placeholder: DeltaGenerator, descriptors: dict) -> None:
+    """Display descriptor percentages with sorting and highlighting.
+
+    Args:
+        placeholder: Container for displaying descriptor results.
+        descriptors: Descriptor results for each product.
+    """
+    sort_order, selected_descriptors = _descriptors_filter(placeholder, descriptors)
 
     if not selected_descriptors:
         placeholder.warning("Please select at least one descriptor.")
@@ -169,27 +222,37 @@ def show_descriptors(placeholder, descriptors):
 
     for product, values in descriptors.items():
         with placeholder.expander(product, expanded=True):
-            if isinstance(values, str):
-                st.caption(values)
-            else:
+            if isinstance(values, pd.Series):
                 df = (
                     values[values.index.isin(selected_descriptors)]
                     .sort_values(ascending=(sort_order == "Ascending"))
                     .to_frame()
                     .T
                 )
+                rows = df.count(axis=1) > 1
                 styled_df = (
                     df.style.highlight_max(
-                        axis=1, props="color: green; font-weight: bold;"
+                        axis=1,
+                        subset=(rows, slice(None)),
+                        props="color: green; font-weight: bold;",
                     )
-                    .highlight_min(axis=1, props="color: red; font-weight: bold;")
+                    .highlight_min(
+                        axis=1,
+                        subset=(rows, slice(None)),
+                        props="color: red; font-weight: bold;",
+                    )
                     .format("{:.1f}%")
                 )
-
                 st.dataframe(styled_df, hide_index=True, width="stretch")
 
 
-def show_superior(placeholder, superior_result):
+def show_superior(placeholder: DeltaGenerator, superior_result: dict | str) -> None:
+    """Display product superiority results and statistical significance.
+
+    Args:
+        placeholder: Container for displaying superiority results.
+        superior_result: Superiority analysis results or a message explaining why analysis cannot be performed.
+    """
     if isinstance(superior_result, str):
         placeholder.warning(superior_result, icon="⚠️")
         return
@@ -216,5 +279,11 @@ def show_superior(placeholder, superior_result):
         )
 
 
-def show_error_message(message, placeholder=st):
+def show_error_message(message: str, placeholder=st) -> None:
+    """Display an error message.
+
+    Args:
+        message: Error message to display.
+        placeholder: Streamlit module or container for displaying the error.
+    """
     placeholder.error(message, icon="🚨")
