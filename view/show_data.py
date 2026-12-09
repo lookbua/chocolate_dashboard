@@ -132,20 +132,18 @@ def show_top_percentage(placeholder, top_per):
 
 
 def descriptors_filter(placeholder, descriptors):
+    descriptor_names = []
     left_col, right_col = placeholder.columns(2)
 
     sort_order = left_col.radio(
         "Sort by value", ["Descending", "Ascending"], horizontal=True
     )
 
-    descriptor_names = list(
-        dict.fromkeys(
-            name
-            for values in descriptors.values()
-            if not isinstance(values, str)
-            for name in values.index
-        )
-    )
+    for values in descriptors.values():
+        if isinstance(values, pd.Series):
+            descriptor_names.extend(values.index)
+
+    descriptor_names = list(dict.fromkeys(descriptor_names))
 
     with right_col.popover("Select descriptors", use_container_width=True):
         chosen = st.multiselect(
@@ -178,14 +176,13 @@ def show_descriptors(placeholder, descriptors):
                     .to_frame()
                     .T
                 )
+                rows = df.count(axis=1) > 1
                 styled_df = (
-                    df.style.highlight_max(
-                        axis=1, props="color: green; font-weight: bold;"
-                    )
-                    .highlight_min(axis=1, props="color: red; font-weight: bold;")
+                    df.style
+                    .highlight_max(axis=1, subset=(rows, slice(None)), props="color: green; font-weight: bold;")
+                    .highlight_min(axis=1, subset=(rows, slice(None)), props="color: red; font-weight: bold;")
                     .format("{:.1f}%")
                 )
-
                 st.dataframe(styled_df, hide_index=True, width="stretch")
 
 
