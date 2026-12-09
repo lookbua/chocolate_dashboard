@@ -13,7 +13,6 @@ from view.show_data import (
 )
 from service.calculate_data import DataCalculator
 
-
 logger = logging.getLogger(__name__)
 
 

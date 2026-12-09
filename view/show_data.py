@@ -178,9 +178,16 @@ def show_descriptors(placeholder, descriptors):
                 )
                 rows = df.count(axis=1) > 1
                 styled_df = (
-                    df.style
-                    .highlight_max(axis=1, subset=(rows, slice(None)), props="color: green; font-weight: bold;")
-                    .highlight_min(axis=1, subset=(rows, slice(None)), props="color: red; font-weight: bold;")
+                    df.style.highlight_max(
+                        axis=1,
+                        subset=(rows, slice(None)),
+                        props="color: green; font-weight: bold;",
+                    )
+                    .highlight_min(
+                        axis=1,
+                        subset=(rows, slice(None)),
+                        props="color: red; font-weight: bold;",
+                    )
                     .format("{:.1f}%")
                 )
                 st.dataframe(styled_df, hide_index=True, width="stretch")
