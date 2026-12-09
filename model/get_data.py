@@ -18,10 +18,28 @@ REQUIRED_SCHEMA = {
 
 
 class GetData:
+    """Load, validate, and preprocess data.
+
+    Attributes:
+        data_source (str): Path to the source Excel file.
+    """
+
     def __init__(self, data_source):
         self.data_source = data_source
 
-    def fetch_data(self, sheet_name):
+    def fetch_data(self, sheet_name: str) -> pd.DataFrame:
+        """Load and validate data from the specified Excel sheet.
+
+        Args:
+            sheet_name: Name of the Excel sheet to load.
+
+        Returns:
+            Validated DataFrame.
+
+        Raises:
+            FileNotFoundError: If the source file cannot be found.
+            ValueError: If the sheet does not exist, required columns are missing, or column data types are invalid.
+        """
         df = pd.read_excel(self.data_source, sheet_name=sheet_name)
         required = REQUIRED_SCHEMA.get(sheet_name, set())
         missing = required.keys() - set(df.columns)
@@ -39,7 +57,18 @@ class GetData:
 
         return df
 
-    def load_data(self):
+    def load_data(self) -> tuple[dict, pd.DataFrame]:
+        """Load and preprocess product and sensory research data.
+
+        Returns:
+            Product code-to-name mapping and processed DataFrame
+            with product codes replaced by product names.
+
+        Raises:
+            FileNotFoundError: If the source file cannot be found.
+            ValueError: If source data validation fails or a required
+                sheet does not exist.
+        """
         codes_df = self.fetch_data("Product_Codes")
         product_dict = codes_df.set_index("Product")["Product_Name"].to_dict()
 
