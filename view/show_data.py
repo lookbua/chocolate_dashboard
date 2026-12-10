@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from streamlit.delta_generator import DeltaGenerator
 from typing import Iterable
+from html import escape
 
 
 def configure_page() -> None:
@@ -265,7 +266,39 @@ def show_superior(placeholder: DeltaGenerator, superior_result: dict | str) -> N
     if superior_result["superior"] == "Superior":
         placeholder.success(message, icon="🏆")
     else:
-        placeholder.error(message, icon="❌")
+        placeholder.html(f"""
+        <div style="
+            font-weight: 400;
+            margin: 0;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            line-height: 1.5;
+            background-color: rgb(255, 241, 242);
+            color: rgb(158, 48, 59);
+        ">
+            <div style="
+                display: flex;
+                align-items: flex-start;
+                gap: 0.5rem;
+            ">
+                <div style="flex-shrink: 0;">
+                    <span>❌</span>
+                </div>
+                <div style="width: calc(100% - 1.75rem);">
+                    <p style="margin: 0; line-height: 1.5;">
+                        <strong style="font-weight: 600;">
+                            {escape(str(superior_result['max_products']))}
+                        </strong>
+                        is
+                        <strong style="font-weight: 600;">
+                            Not Superior
+                        </strong>
+                        product
+                    </p>
+                 </div>
+             </div>
+         </div>
+         """)
 
     for _, row in superior_result["results"].iterrows():
         p_value = row["P-value"]
