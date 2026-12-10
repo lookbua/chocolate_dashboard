@@ -157,17 +157,15 @@ def show_mean_scores(
                 col.metric(label=product, value=f"{score:.2f}")
 
 
-def show_top_percentage(placeholder: DeltaGenerator, top_per: dict) -> None:
+def show_top_percentage(placeholder: DeltaGenerator, top_per: pd.DataFrame) -> None:
     """Display top-box percentages using progress bars.
 
     Args:
         placeholder: Container for displaying top-box percentages.
         top_per: Top-box percentages for each product and score type.
     """
-    df = pd.DataFrame(top_per).T
-    df = df[["Overall_Liking", "Purchase_Intent"]]
     placeholder.dataframe(
-        df,
+        top_per,
         width="stretch",
         column_config={
             "Overall_Liking": st.column_config.ProgressColumn(
@@ -189,26 +187,20 @@ def _descriptors_filter(placeholder: DeltaGenerator, descriptors: dict) -> tuple
         "Sort by value", ["Descending", "Ascending"], horizontal=True
     )
 
-    for values in descriptors.values():
-        if isinstance(values, pd.Series):
-            descriptor_names.extend(values.index)
-
-    descriptor_names = list(dict.fromkeys(descriptor_names))
+    descriptor_names = descriptors.columns
 
     with right_col.popover("Select descriptors", use_container_width=True):
-        chosen = st.multiselect(
+        selected_descriptors = st.multiselect(
             "Descriptors",
-            descriptor_names,
-            default=[],
-            placeholder="All descriptors",
+            options=descriptor_names,
+            default=descriptor_names,
+            placeholder="Choose descriptors",
             label_visibility="collapsed",
         )
-    selected_descriptors = chosen or descriptor_names
-
     return sort_order, selected_descriptors
 
 
-def show_descriptors(placeholder: DeltaGenerator, descriptors: dict) -> None:
+def show_descriptors(placeholder: DeltaGenerator, descriptors: pd.DataFrame) -> None:
     """Display descriptor percentages with sorting and highlighting.
 
     Args:
@@ -221,30 +213,25 @@ def show_descriptors(placeholder: DeltaGenerator, descriptors: dict) -> None:
         placeholder.warning("Please select at least one descriptor.")
         return
 
-    for product, values in descriptors.items():
+    filtered_df = descriptors[selected_descriptors]
+    ascending = sort_order == "Ascending"
+
+    for product in filtered_df.index:
+        df = filtered_df.loc[[product]].sort_values(
+            by=product, axis=1, ascending=ascending
+        )
+
+        styled_df = df.style.format("{:.1f}%")
+        if df.iloc[0].count() > 1:
+            styled_df = styled_df.highlight_max(
+                axis=1,
+                props="color: green; font-weight: bold;",
+            ).highlight_min(
+                axis=1,
+                props="color: red; font-weight: bold;",
+            )
         with placeholder.expander(product, expanded=True):
-            if isinstance(values, pd.Series):
-                df = (
-                    values[values.index.isin(selected_descriptors)]
-                    .sort_values(ascending=(sort_order == "Ascending"))
-                    .to_frame()
-                    .T
-                )
-                rows = df.count(axis=1) > 1
-                styled_df = (
-                    df.style.highlight_max(
-                        axis=1,
-                        subset=(rows, slice(None)),
-                        props="color: green; font-weight: bold;",
-                    )
-                    .highlight_min(
-                        axis=1,
-                        subset=(rows, slice(None)),
-                        props="color: red; font-weight: bold;",
-                    )
-                    .format("{:.1f}%")
-                )
-                st.dataframe(styled_df, hide_index=True, width="stretch")
+            st.dataframe(styled_df, hide_index=True, width="stretch")
 
 
 def show_superior(placeholder: DeltaGenerator, superior_result: dict | str) -> None:

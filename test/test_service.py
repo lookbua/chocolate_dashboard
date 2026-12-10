@@ -82,22 +82,24 @@ def test_mean_purchase_intent(df):
 # top_percentage
 def test_top_percentage(df):
     result = data_calculator(df).top_percentage()
-    assert result["A"] == pytest.approx(
+    assert result.loc["A"].to_dict() == pytest.approx(
         {"Overall_Liking": 100.0, "Purchase_Intent": 100.0}
     )
-    assert result["B"] == pytest.approx(
+    assert result.loc["B"].to_dict() == pytest.approx(
         {"Overall_Liking": 25.0, "Purchase_Intent": 25.0}
     )
-    assert result["C"] == pytest.approx({"Overall_Liking": 0.0, "Purchase_Intent": 0.0})
+    assert result.loc["C"].to_dict() == pytest.approx(
+        {"Overall_Liking": 0.0, "Purchase_Intent": 0.0}
+    )
 
 
 # get_descriptors
 def test_get_descriptors(df):
     result = data_calculator(df).get_descriptors()
-    assert result["A"]["Sweet"] == pytest.approx(75.0)
-    assert result["B"]["Bitter"] == pytest.approx(50.0)
-    assert result["C"]["Bitter"] == pytest.approx(100.0)
-    assert set(result["A"].index) == {"Sweet", "Bitter"}
+    assert result.loc["A", "Sweet"] == pytest.approx(75.0)
+    assert result.loc["B", "Bitter"] == pytest.approx(50.0)
+    assert result.loc["C", "Bitter"] == pytest.approx(100.0)
+    assert set(result.columns) == {"Sweet", "Bitter"}
 
 
 # can_calculate_superior

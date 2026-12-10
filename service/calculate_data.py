@@ -52,7 +52,7 @@ class DataCalculator:
         result = self._ordered(means).to_dict()
         return result
 
-    def top_percentage(self) -> dict[str, dict[str, float]]:
+    def top_percentage(self) -> pd.DataFrame:
         """Calculate top-box percentages for each product.
 
         Returns:
@@ -67,10 +67,10 @@ class DataCalculator:
             }
         )
         top_per = flags.groupby("Product").mean() * 100
-        result = self._ordered(top_per.round(2)).to_dict("index")
+        result = self._ordered(top_per.round(2))
         return result
 
-    def get_descriptors(self) -> dict[str, pd.Series]:
+    def get_descriptors(self) -> pd.DataFrame:
         """Calculate descriptor selection percentages for each product.
 
         Returns:
@@ -82,7 +82,7 @@ class DataCalculator:
         descriptors = self.filtered_df.groupby("Product")[descriptors_list].mean() * 100
         result = self._ordered(descriptors.round(2))
 
-        return {product: row for product, row in result.iterrows()}
+        return result
 
     def can_calculate_superior(self) -> bool:
         """Check whether at least three products remain after filtering."""
@@ -144,16 +144,7 @@ class DataCalculator:
                     ),
                 }
             )
-        results_df = pd.DataFrame(results).reindex(
-            columns=[
-                "Comparison",
-                "Mean Difference",
-                "T-statistic",
-                "P-value",
-                "N",
-                "Superior_result",
-            ]
-        )
+        results_df = pd.DataFrame(results)
         superior_result = (
             "Superior"
             if (results_df["P-value"] < DEFAULT_ALPHA).all()
