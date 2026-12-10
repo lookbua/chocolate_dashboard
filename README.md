@@ -195,3 +195,50 @@ streamlit run app.py
 ```
 
 The application should automatically open in your default web browser.
+
+## Testing
+
+The application uses `pytest` for automated testing and Streamlit's
+`AppTest` for application-level integration testing.
+
+### 1. Testing Strategy
+
+The testing strategy covers both individual components and the
+integration of the application layers.
+
+| Test | Testing Level | Purpose |
+| --- | --- | --- |
+| Model Test | Unit Testing | Verifies data loading, input validation, and data transformation. |
+| Service Test | Unit Testing | Verifies data filtering and statistical calculations|
+| App Test | Integration Testing | Verifies interactions between application layers, widget configurations, filter behavior, and appropriate messages. |
+
+### 2. Run All Tests
+
+From the project root directory, with the virtual environment
+activated, execute:
+
+```bash
+python -m pytest -v
+```
+
+### 3. Run Specific Tests
+
+To run tests for a specific component, use one of the following commands.
+
+**Model Unit Tests**
+
+```bash
+python -m pytest test/test_model.py -v
+```
+
+**Service Unit Tests**
+
+```bash
+python -m pytest test/test_service.py -v
+```
+
+**Application Integration Tests**
+
+```bash
+python -m pytest test/test_app.py -v
+```

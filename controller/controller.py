@@ -62,7 +62,6 @@ class DashboardController:
             return
 
         # Display filters
-        print(type(self.product_dict.values()))
         filter_list = show_filter(all_products=self.product_dict.values())
 
         # log the selected filters
